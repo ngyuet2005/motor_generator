@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電動機與發電機 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a bright, clear school lab bench — friendly, exact, never cluttered.
+   IDEA: the textbook motor/generator diagram, made physical and turning.
+   PICTURE: a large 3D bench model (magnets, copper coil, commutator / slip rings, meter) with live graphs beside it.
+   COLOUR and TYPE: white ground, N red / S blue, copper coil; physics colours carried into the graphs. Noto Sans TC.
+   LAYOUT: modes on top, model left with controls under it, readouts + V/I–t plots right; key ideas below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--panel:light-dark(#f4f6f9,#151e28);--card:light-dark(#ffffff,#1a2531);
+--line:light-dark(#dfe5ec,#2a3746);--ink:light-dark(#142033,#e7edf4);--mute:light-dark(#5a6778,#9aa8b8);
+--blue:light-dark(#2457d6,#6d95ff);--copT:light-dark(#fdf3e8,#2b2117);--st1:light-dark(#ffffff,#1c2733);--st2:light-dark(#e8edf3,#0c1218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:20px max(4vw,16px) 6px;max-width:1500px;margin:0 auto}
+h1{font-size:clamp(24px,3.2vw,36px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;padding:8px 14px;border-radius:9px;min-height:44px;cursor:pointer;line-height:1.25}
+.seg button:hover{background:var(--card)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button[aria-pressed=true] .en2{color:rgba(255,255,255,.82)}
+.btn.pri .en2{color:rgba(255,255,255,.82)}
+.seg .en2{display:block;margin:0}
+.modes{max-width:1500px;margin:0 auto;padding:8px max(4vw,16px) 0}
+.modes .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.desc{margin:10px 2px 0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:18px;padding:14px max(4vw,16px) 8px;max-width:1500px;margin:0 auto}
+.stage{position:relative;height:clamp(380px,62vh,660px);border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 15%,var(--st1),var(--st2));border:1px solid var(--line);touch-action:none}
+.stage>canvas{display:block;width:100%;height:100%}
+.css2d{position:absolute;inset:0;pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.viewbtns{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.viewbtns .btn{background:rgba(255,255,255,.9);color:#142033;border-color:#d9e0e8}
+.inset{position:absolute;right:10px;bottom:10px;border:2px solid #2457d6;border-radius:4px;pointer-events:none;box-shadow:0 4px 14px rgba(20,32,51,.18)}
+.inset .ttl{position:absolute;left:0;right:0;top:0;background:rgba(255,255,255,.94);color:#1b2738;font:600 11.5px/1.3 "Noto Sans TC",sans-serif;padding:3px 7px;border-bottom:1px solid #dfe5ec}
+.inset .ttl .en2{display:block;margin:0;font-size:10px;color:#5a6778}
+.inset .il{position:absolute;transform:translate(-50%,-50%);font:700 11px/1 "Noto Sans TC",sans-serif;padding:3px 5px;border-radius:5px;background:#fff;border:1px solid #cfd6de;color:#1b2738;white-space:nowrap}
+.inset .il.a,.endlab.a{background:#c8651c;color:#fff;border-color:#c8651c}
+.inset .il.d,.endlab.d{background:#c99a00;color:#fff;border-color:#c99a00}
+.endlab{font:700 12px/1.2 "Noto Sans TC",sans-serif;padding:3px 7px;border-radius:7px;white-space:nowrap;text-align:center}
+.endlab .en2{display:block;margin:0;font-size:10px;color:rgba(255,255,255,.88)}
+.lab{font:600 12px/1.25 "Noto Sans TC",sans-serif;background:rgba(255,255,255,.9);padding:3px 7px;border-radius:7px;border:1px solid #d9e0e8;color:#1b2738;white-space:nowrap;text-align:center}
+.lab .en2{display:block;margin:0;font-size:10px;color:#5a6778}
+.pole{font:800 26px/1 "Noto Sans TC",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.corner{font:700 14px/1 "Noto Sans TC",sans-serif;color:#8a4310;background:#fff;border:1.5px solid #d9822b;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.alab{font:italic 700 17px/1 Georgia,"Times New Roman",serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 2px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:20px;height:6px;border-radius:3px}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;min-width:120px;justify-content:center}
+.btn.sm{padding:8px 10px;min-width:54px;justify-content:center;font-variant-numeric:tabular-nums}
+.btn svg{width:16px;height:16px;flex:none}
+.grp{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>.lbl{color:var(--mute);font-size:14px;margin-inline-end:4px}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 20px}
+.sl{display:grid;gap:2px;font-size:15px}
+.sl>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--blue);height:30px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);min-height:42px;cursor:pointer;font-size:14px}
+.chip input{width:18px;height:18px;accent-color:var(--blue);margin:0}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.side{display:grid;gap:12px;align-content:start}
+.status{background:var(--copT);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;min-height:80px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.st{background:var(--card);padding:7px 12px;display:grid;gap:1px}
+.st:last-child:nth-child(odd){grid-column:span 2}
+.st .k{font-size:13px;color:var(--mute);line-height:1.3}
+.st .k .en2{margin-inline-start:.35em}
+.st .v{font-weight:700;font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px 6px}
+.ph{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ph i{width:12px;height:12px;border-radius:3px;flex:none}
+.ph output{margin-inline-start:auto}
+.pn{margin:1px 0 0;font-size:13px;color:var(--mute);line-height:1.35}
+.plot canvas{width:100%;height:110px;display:block;color:var(--mute)}
+.en2{font-size:.84em;color:var(--mute);font-weight:400;margin-inline-start:.45em}
+.blk .en2{display:block;margin:3px 0 0}
+.notes{max-width:1500px;margin:0 auto;padding:14px max(4vw,16px) 44px}
+.notes h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.notes ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.notes li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15.5px}
+.params{color:var(--mute);font-size:14px;margin:14px 0 0}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
+@media(max-width:600px){.modes .seg{grid-template-columns:minmax(0,1fr)}.stage{height:430px}.hint{display:none}.top{padding-top:14px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 data-i="title">電動機與發電機</h1>
+    <p class="sub" data-i="sub">高中物理 · 3D 互動模型</p>
+  </div>
+  <div class="seg" role="group" aria-label="Language">
+    <button data-lang="zh" aria-pressed="true">中文</button>
+    <button data-lang="en" aria-pressed="false">English</button>
+    <button data-lang="both" aria-pressed="false">中英對照</button>
+  </div>
+</header>
+<nav class="modes">
+  <div class="seg" role="group" aria-label="Mode">
+    <button data-mode="motor" aria-pressed="true" data-i="mMotor">直流電動機（換向器）</button>
+    <button data-mode="dc" aria-pressed="false" data-i="mDC">直流發電機（換向器）</button>
+    <button data-mode="ac" aria-pressed="false" data-i="mAC">交流發電機（匯電環）</button>
+  </div>
+  <p class="desc blk" id="desc"></p>
+</nav>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <div class="viewbtns"><button class="btn" id="close"></button><button class="btn" id="view" data-i="view">重設視角</button></div>
+      <div class="inset" id="inset"><span class="ttl" id="insetT"></span></div>
+      <div class="hint" data-i="hint">拖曳旋轉 · 滾輪縮放</div>
+    </div>
+    <div class="legend" id="legend">
+      <span data-modes="motor dc ac"><i style="background:#8da2bb"></i><b data-i="lgB"></b></span>
+      <span data-modes="dc ac"><i style="background:#f59e0b"></i><b data-i="lgLinked"></b></span>
+      <span data-modes="motor dc ac"><i style="background:#12b76a"></i><b data-i="lgI"></b></span>
+      <span data-modes="motor"><i style="background:#c026d3"></i><b data-i="lgF"></b></span>
+      <span data-modes="dc ac"><i style="background:#0891b2"></i><b data-i="lgV"></b></span>
+    </div>
+    <div class="ctrl">
+      <div class="row">
+        <button class="btn pri" id="play"></button>
+        <button class="btn" id="reset"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2v3h3"/></svg><span data-i="reset">重設</span></button>
+        <span class="grp"><span class="lbl" data-i="stopAt">停在 θ =</span>
+          <button class="btn sm" data-stop="0">0°</button><button class="btn sm" data-stop="90">90°</button><button class="btn sm" data-stop="180">180°</button><button class="btn sm" data-stop="270">270°</button>
+        </span>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span><b data-i="lblB"></b><output id="oB"></output></span><input id="sB" type="range" min="0.1" max="1" step="0.05" value="0.5"></label>
+        <label class="sl"><span><b id="lblD"></b><output id="oD"></output></span><input id="sD" type="range"></label>
+        <label class="sl"><span><b data-i="lblT"></b><output id="oT"></output></span><input id="sT" type="range" min="0.1" max="1" step="0.05" value="0.5"></label>
+      </div>
+      <div class="row">
+        <label class="chip"><input type="checkbox" data-show="field" checked><span data-i="tField"></span></label>
+        <label class="chip" data-modes="dc ac"><input type="checkbox" data-show="flux" checked><span data-i="tFlux"></span></label>
+        <label class="chip"><input type="checkbox" data-show="arrows" checked><span data-i="tArrows"></span></label>
+        <label class="chip"><input type="checkbox" data-show="dots" checked><span data-i="tDots"></span></label>
+        <label class="chip"><input type="checkbox" data-show="inset" checked><span data-i="tInset"></span></label>
+        <label class="chip"><input type="checkbox" data-show="labels" checked><span data-i="tLabels"></span></label>
+      </div>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="status blk" id="status" aria-live="polite"></div>
+    <div class="stats" id="stats"></div>
+    <div id="plots" style="display:grid;gap:10px"></div>
+  </aside>
+</main>
+<section class="notes">
+  <h2 data-i="nTitle">重點</h2>
+  <ul id="notes" class="blk"></ul>
+  <p class="params blk" id="params"></p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2, mod=(a,m)=>((a%m)+m)%m, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const f=(v,d)=>{const s=(Math.abs(v)<0.5*10**-d?0:v).toFixed(d);return s.replace('-','−');};
+const COL={N:0xe5484d,S:0x2f6fe4,field:0x8da2bb,linked:0xf59e0b,cur:0x12b76a,force:0xc026d3,vel:0x0891b2};
+const C={blue:'#2f63e0',amber:'#f59e0b',green:'#0f9d58',fuch:'#c026d3',gray:'#8a96a6'};
+const P={N:100,L:0.10,W:0.08,R:4,J:0.04,b:0.011};P.A=P.L*P.W;
+const WIN=6;
+const S={mode:'motor',lang:'zh',playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,t:0,theta:Math.PI/2,omega:0,B:0.5,
+  drive:{motor:3,dc:1,ac:1},slow:0.5,stopAt:null,show:{field:true,flux:true,arrows:true,dots:true,labels:true,inset:true}};
+let hist=[], linked=0;
+
+/* ---------- text ---------- */
+const I={
+title:['電動機與發電機','Electric Motor & Generator'],
+sub:['高中物理 · 3D 互動模型','Secondary physics · interactive 3D model'],
+mMotor:['直流電動機（換向器）','DC motor (commutator)'],
+mDC:['直流發電機（換向器）','DC generator (commutator)'],
+mAC:['交流發電機（匯電環）','AC generator (slip rings)'],
+dMotor:['電池推動電流經電刷和換向器流入線圈，線圈在磁場中受力而轉動。','The battery drives current through the brushes and commutator into the coil; the field pushes on the coil and turns it.'],
+dDC:['外力轉動線圈，線圈切割磁感線而產生感應電流；換向器把輸出變成直流。','An outside agent turns the coil; cutting the field lines induces a current, and the commutator makes the output DC.'],
+dAC:['外力轉動線圈而產生感應電流；匯電環把線圈的交流電直接送到外電路。','An outside agent turns the coil to induce a current; slip rings pass the coil\'s AC straight to the external circuit.'],
+play:['播放','Play'],pause:['暫停','Pause'],reset:['重設','Reset'],stopAt:['停在 θ =','Stop at θ ='],
+view:['重設視角','Reset view'],hint:['拖曳旋轉 · 滾輪縮放','Drag to orbit · scroll to zoom'],
+lblB:['磁場 B','Magnetic field B'],lblW:['轉速','Rotation speed'],lblV:['電源電壓','Supply voltage'],lblT:['慢動作','Slow motion'],
+tField:['磁感線','Field lines'],tFlux:['磁通面','Flux area'],tArrows:['箭頭','Arrows'],tDots:['電流流動','Current flow'],tLabels:['標籤','Labels'],
+lgB:['磁感線 B（N → S）','Field lines B (N → S)'],lgLinked:['穿過線圈的磁感線','Field lines through the coil'],lgI:['電流 I（常規電流）','Current I (conventional)'],
+lgF:['磁力 F','Magnetic force F'],lgV:['速度 v','Velocity v'],
+sTheta:['角度 θ','Angle θ'],sOmega:['轉速','Speed'],sPhi:['磁通量 Φ（每匝）','Flux Φ (per turn)'],sLines:['穿過線圈的磁感線','Lines through coil'],
+sEmf:['線圈電動勢 ε','Coil EMF ε'],sVout:['輸出電壓 V','Output voltage V'],sI:['電流 I','Current I'],sBack:['反電動勢','Back EMF'],
+sF:['每邊磁力 F','Force per side F'],sFdir:['磁力方向','Force direction'],sTau:['轉矩 τ','Torque τ'],sDir:['線圈中電流','Current in coil'],
+sComm:['換向器連接','Commutator link'],sRing:['匯電環連接','Slip-ring link'],sExt:['外電路電流','External current'],
+commA:['＋電刷 ↔ A 端','+ brush ↔ end A','＋電刷 brush ↔ A'],commD:['＋電刷 ↔ D 端','+ brush ↔ end D','＋電刷 brush ↔ D'],
+ringFix:['環1↔A，環2↔D','ring 1↔A, ring 2↔D','環 ring 1↔A, 2↔D'],lr:['向右 →','rightward →','向右 right →'],rl:['← 向左','← leftward','← 向左 left'],
+pPhi:['磁通量 Φ – 時間 t','Flux Φ vs time t'],pV:['輸出電壓 V – 時間 t','Output voltage V vs time t'],pI:['電流 I – 時間 t','Current I vs time t'],
+pVm:['電壓 – 時間 t','Voltage vs time t'],pTau:['轉矩 τ – 時間 t','Torque τ vs time t'],
+dashDC:['虛線：線圈內的交流電動勢（未經換向器）','Dashed: the AC EMF inside the coil (before the commutator)'],
+dashM:['實線：電源電壓　虛線：反電動勢','Solid: supply voltage · dashed: back EMF'],
+gPerp:['線圈平面垂直於磁場：Φ 最大，但此刻 Φ 的變化率為零，所以 ε = 0。','Coil plane ⟂ field: Φ is maximum, but its rate of change is zero, so ε = 0.'],
+gPerpDC:['線圈平面垂直於磁場：Φ 最大、ε = 0。換向器正好在此刻交換連接，輸出保持同一方向。','Coil plane ⟂ field: Φ is maximum and ε = 0. The commutator swaps the connections right now, so the output keeps one direction.'],
+gPar:['線圈平面平行於磁場：Φ = 0，但 Φ 變化得最快，所以 ε 最大。','Coil plane ∥ field: Φ = 0, but Φ is changing fastest, so ε is maximum.'],
+gMid:['線圈轉動，穿過線圈的磁通量不斷改變，產生感應電動勢 ε = −N ΔΦ/Δt。','As the coil turns, the flux through it keeps changing and induces an EMF ε = −N ΔΦ/Δt.'],
+mPerp:['線圈平面垂直於磁場：兩邊的力在同一直線上，轉矩為零（死點），線圈靠慣性轉過；換向器在此反轉線圈中的電流。','Coil plane ⟂ field: both forces act along one line, so the torque is zero (dead point). The coil coasts through on inertia while the commutator reverses its current.'],
+mPar:['線圈平面平行於磁場：兩力的力臂最大，所以轉矩最大。','Coil plane ∥ field: the forces have the largest moment arm, so the torque is maximum.'],
+mMid:['AB 與 CD 兩邊受大小相等、方向相反的磁力，形成轉矩使線圈轉動。','Sides AB and CD feel equal and opposite forces, which form a torque that turns the coil.'],
+mOff:['電源電壓為零：線圈沒有電流，不受磁力。','Supply voltage is zero: no current flows in the coil, so there is no magnetic force.'],
+nTitle:['重點','Key ideas'],
+labComm:['換向器','Commutator'],labBP:['電刷 ＋','Brush +'],labBN:['電刷 −','Brush −'],labSlip:['匯電環','Slip rings'],labBr:['電刷','Brushes'],
+endA:['A 端','end A'],endD:['D 端','end D'],ring1:['環1→A','ring 1→A'],ring2:['環2→D','ring 2→D'],
+insetComm:['正面特寫：沿轉軸看換向器','Front close-up: commutator seen along the axle'],insetSlip:['側面切面特寫：匯電環','Side cut-away close-up: slip rings'],
+closeC:['換向器特寫','Commutator close-up'],closeS:['匯電環特寫','Slip-ring close-up'],tInset:['特寫視窗','Close-up window'],
+labMeter:['中央零位安培計','Centre-zero ammeter'],labBatt:['電池','Battery'],labB:['磁場 B','Field B'],
+params:['模型數據：N = 100 匝，AB = CD = 10 cm，BC = 8 cm（A = 8.0 × 10⁻³ m²），電路總電阻 4 Ω。θ 為線圈法線與磁場的夾角；θ = 0° 時線圈平面垂直於磁場。','Model data: N = 100 turns, AB = CD = 10 cm, BC = 8 cm (A = 8.0 × 10⁻³ m²), total circuit resistance 4 Ω. θ is the angle between the coil\'s normal and the field; at θ = 0° the coil plane is perpendicular to B.']
+};
+const NOTES={
+motor:[['佛林明左手定則：食指指向磁場 B，中指指向電流 I，拇指就是磁力 F（運動）的方向。','Fleming\'s left-hand rule: first finger = field B, second finger = current I, thumb = force F (motion).'],
+ ['每邊磁力 F = NBIL，方向總是與磁場垂直；在這個均勻磁場中，力只會向上或向下。','The force on each side is F = NBIL, always perpendicular to B; in this uniform field it points straight up or down.'],
+ ['換向器每轉半圈（線圈平面垂直於磁場時）反轉線圈中的電流，令轉矩方向不變，線圈得以持續向同一方向轉。','Every half turn (when the coil plane is ⟂ to B) the commutator reverses the coil current, so the torque keeps the same sense and the coil keeps turning one way.'],
+ ['轉動中的線圈同時產生反電動勢：轉得越快，電流越小。留意 I–t 圖在起動時最大，之後下降並出現脈動。','A turning coil also generates a back EMF: the faster it spins, the smaller the current. The I–t graph is largest at start-up, then falls and pulses.']],
+dc:[['佛林明右手定則：拇指指向運動 v，食指指向磁場 B，中指就是感應電流 I 的方向。','Fleming\'s right-hand rule: thumb = motion v, first finger = field B, second finger = induced current I.'],
+ ['Φ = BA cos θ，ε = NBAω sin θ：Φ 最大時 ε = 0，Φ = 0 時 ε 最大，兩圖相差四分之一週期。','Φ = BA cos θ and ε = NBAω sin θ: ε = 0 when Φ is maximum, and ε is maximum when Φ = 0 — the graphs are a quarter period apart.'],
+ ['線圈內的電動勢其實是交流（虛線）。換向器在 ε = 0 時交換線圈兩端的連接，所以外電路得到方向不變的脈動直流。','The EMF inside the coil is really AC (dashed). The commutator swaps the coil ends whenever ε = 0, so the external circuit gets one-way, pulsating DC.'],
+ ['加快轉速 ω：輸出的峰值和脈動頻率都增加；加強磁場 B 只會提高峰值。','Turn faster (larger ω): both the peak and the pulse frequency rise; a stronger B raises only the peak.']],
+ac:[['佛林明右手定則：拇指指向運動 v，食指指向磁場 B，中指就是感應電流 I 的方向。','Fleming\'s right-hand rule: thumb = motion v, first finger = field B, second finger = induced current I.'],
+ ['每個匯電環固定連着線圈的一端，電刷只作滑動接觸，從不交換連接。','Each slip ring is permanently joined to one end of the coil; the brushes only slide on them and never swap connections.'],
+ ['所以輸出是正弦交流電：每轉一圈，電流方向改變兩次（看安培計指針左右擺動）。','So the output is sinusoidal AC: the current reverses twice every turn (watch the ammeter needle swing both ways).'],
+ ['峰值 ε₀ = NBAω，頻率 f 等於每秒轉數；Φ–t 與 V–t 相差四分之一週期。','The peak is ε₀ = NBAω and the frequency f equals the turns per second; Φ–t and V–t are a quarter period apart.']]
+};
+function tr(k){const d=Array.isArray(k)?k:I[k];if(!d)return k;return S.lang==='zh'?d[0]:S.lang==='en'?d[1]:d[0]+'<span class="en2">'+d[1]+'</span>';}
+function txt(k){const d=I[k];return S.lang==='zh'?d[0]:S.lang==='en'?d[1]:(d[2]||d[0]);}
+const U=()=>S.lang==='en'?'rev/s':'轉/秒';
+
+/* ---------- three.js scene ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const css=new CSS2DRenderer();css.domElement.className='css2d';stage.appendChild(css.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,0.1,100);
+const CAM0=new THREE.Vector3(2.8,4.7,9.0), TGT0=new THREE.Vector3(0,-0.45,1.0);
+camera.position.copy(CAM0);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.copy(TGT0);controls.enableDamping=true;controls.minDistance=3.5;controls.maxDistance=18;controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xd5dce6,1.35));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(4,8,6);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});sun.shadow.bias=-0.0006;sun.shadow.normalBias=.025;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.5);fill.position.set(-5,3,4);scene.add(fill);
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.05},o));
+const M={base:mat(0xf3f5f8,{roughness:.95}),N:mat(COL.N,{roughness:.42}),S:mat(COL.S,{roughness:.42}),steel:mat(0xa9b2bc,{metalness:.45,roughness:.42}),
+ stand:mat(0xd3d9e0,{roughness:.7}),copper:mat(0xd9822b,{metalness:.6,roughness:.32}),gold:mat(0xf0c224,{metalness:.45,roughness:.3}),
+ dark:mat(0x3a3330,{roughness:.6}),carbon:mat(0x2f3540,{roughness:.85}),shaft:mat(0xc3cad3,{metalness:.6,roughness:.3}),
+ wire:mat(0x3b4757,{roughness:.55}),white:mat(0xffffff,{roughness:.6}),red:mat(0xe5484d,{roughness:.5}),bat:mat(0x263241,{roughness:.45})};
+function add(m,parent=scene){m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
+function box(w,h,d,m,x,y,z,parent){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);return add(b,parent);}
+function cylZ(r,m,z0,z1,parent,x=0,y=0){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z1-z0,28).rotateX(Math.PI/2),m);c.position.set(x,y,(z0+z1)/2);return add(c,parent);}
+function cylX(r,len,m,x,parent){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,28).rotateZ(Math.PI/2),m);c.position.x=x;return add(c,parent);}
+const Yv=new THREE.Vector3(0,1,0);
+function tube(pts,r,m,parent){const V=pts.map(p=>new THREE.Vector3(...p)),sg=new THREE.SphereGeometry(r,12,8);
+  for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i],L=a.distanceTo(b);if(L<1e-6)continue;
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,12),m);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(Yv,b.clone().sub(a).normalize());add(c,parent);}
+  V.forEach(v=>{const s=new THREE.Mesh(sg,m);s.position.copy(v);add(s,parent);});}
+function sector(r0,r1,a0,a1,z0,z1,m,parent){const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);
+  const g=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false,curveSegments:40});g.translate(0,0,z0);return add(new THREE.Mesh(g,m),parent);}
+function ring(r0,r1,z0,z1,m,parent){const s=new THREE.Shape();s.absarc(0,0,r1,0,TAU,false);const h=new THREE.Path();h.absarc(0,0,r0,0,TAU,true);s.holes.push(h);
+  const g=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false,curveSegments:48});g.translate(0,0,z0);return add(new THREE.Mesh(g,m),parent);}
+
+const labels=[];
+function label(key,pos,parent=scene,cls='lab',part=true){const el=document.createElement('div');el.className=cls;const o=new CSS2DObject(el);o.position.set(...pos);parent.add(o);labels.push({o,el,key,part});return o;}
+function updLabels(){for(const l of labels)if(l.key)l.el.innerHTML=I[l.key]?tr(l.key):l.key;}
+
+// bench, magnet, stands
+box(7.4,.16,7.8,M.base,0,-1.98,1.2).castShadow=false;
+box(1.1,2.5,3.0,M.N,-1.95,-0.15,0);box(1.1,2.5,3.0,M.S,1.95,-0.15,0);box(5.0,.5,3.0,M.steel,0,-1.65,0);
+label('N',[-1.95,.35,1.55],scene,'pole',false);label('S',[1.95,.35,1.55],scene,'pole',false);
+box(.3,1.9,.22,M.stand,0,-.95,-1.95);box(.3,1.9,.22,M.stand,0,-.95,3.3);
+label('labB',[0,1.12,-.25]);
+
+// field lines (along +x, from N to S)
+const fieldG=new THREE.Group();scene.add(fieldG);
+const fMat=new THREE.MeshBasicMaterial({color:COL.field,transparent:true,opacity:.6}),lMat=new THREE.MeshBasicMaterial({color:COL.linked});
+const lineGeo=new THREE.CylinderGeometry(.013,.013,2.8,6).rotateZ(Math.PI/2),headGeo=new THREE.ConeGeometry(.05,.15,10).rotateZ(-Math.PI/2);
+const lines=[];
+for(let iy=0;iy<10;iy++)for(let iz=0;iz<5;iz++){const y=-.9+iy*.2,z=-1+iz*.5,g=new THREE.Group();g.position.set(0,y,z);
+  const ms=[new THREE.Mesh(lineGeo,fMat),new THREE.Mesh(headGeo,fMat),new THREE.Mesh(headGeo,fMat)];ms[1].position.x=-1.08;ms[2].position.x=1.08;g.add(...ms);fieldG.add(g);lines.push({y,ms,on:false});}
+
+// rotating coil (local frame: coil plane = yz, side AB at y=+r)
+const coil=new THREE.Group();scene.add(coil);
+const r=.8,hz=1.2;
+tube([[0,r,hz],[0,r,-hz],[0,-r,-hz],[0,-r,hz]],.055,M.copper,coil);
+cylZ(.075,M.shaft,-2.05,3.42,coil);
+label('A',[0,r+.2,hz+.1],coil,'corner',false);label('B',[0,r+.2,-hz-.1],coil,'corner',false);
+label('C',[0,-r-.2,-hz-.1],coil,'corner',false);label('D',[0,-r-.2,hz+.1],coil,'corner',false);
+const fluxP=new THREE.Mesh(new THREE.PlaneGeometry(2*hz,2*r).rotateY(Math.PI/2),new THREE.MeshBasicMaterial({color:COL.linked,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
+coil.add(fluxP);
+
+// commutator version: copper half ↔ end A, gold half ↔ end D; sits in front of the magnets
+const ZC=2.4,RC=.34,ZB=3.9;
+const commG=new THREE.Group();coil.add(commG);const commW=new THREE.Group();scene.add(commW);
+tube([[0,r,hz],[0,r,1.45],[0,.28,1.85],[0,.28,ZC]],.042,M.copper,commG);
+tube([[0,-r,hz],[0,-r,1.45],[0,-.28,1.85],[0,-.28,ZC]],.042,M.gold,commG);
+const gap=.12;sector(.28,RC,gap,Math.PI-gap,2.1,2.7,M.copper,commG);sector(.28,RC,Math.PI+gap,TAU-gap,2.1,2.7,M.gold,commG);
+label('endA',[0,RC+.2,ZC],commG,'endlab a');label('endD',[0,-RC-.2,ZC],commG,'endlab d');
+for(const s of[-1,1]){box(.3,.18,.26,M.carbon,s*(RC+.15),0,ZC,commW);box(.18,.3,.36,M.stand,s*.72,0,ZC,commW);box(.1,1.75,.1,M.stand,s*.72,-1.025,ZC,commW);}
+tube([[-.81,0,ZC],[-1.1,0,ZC],[-1.1,-1.2,ZC],[-1.1,-1.2,ZB],[-.45,-1.2,ZB]],.028,M.wire,commW);
+tube([[.45,-1.2,ZB],[1.1,-1.2,ZB],[1.1,-1.2,ZC],[1.1,0,ZC],[.81,0,ZC]],.028,M.wire,commW);
+label('labComm',[0,1.02,ZC+.2],commW);label('labBP',[-1.05,.34,ZC],commW);label('labBN',[1.05,.34,ZC],commW);
+
+// slip-ring version: ring 1 (copper) ↔ end A, ring 2 (gold) ↔ end D; lead D passes through an insulated hole in ring 1
+const Z1=2.1,Z2=2.7,RR=.36;
+const slipG=new THREE.Group();coil.add(slipG);const slipW=new THREE.Group();scene.add(slipW);
+tube([[0,r,hz],[0,r,1.45],[0,.27,1.75],[0,.27,Z1]],.042,M.copper,slipG);
+tube([[0,-r,hz],[0,-r,1.45],[0,-.18,1.75],[0,-.18,Z2-.06],[0,-.27,Z2]],.042,M.gold,slipG);
+ring(.28,RR,Z1-.11,Z1+.11,M.copper,slipG);ring(.28,RR,Z2-.11,Z2+.11,M.gold,slipG);
+for(const z of[Z1,Z2]){box(.16,.24,.16,M.carbon,0,-(RR+.12),z,slipW);box(.26,.14,.22,M.stand,0,-.67,z,slipW);box(.08,1.16,.08,M.stand,0,-1.32,z,slipW);}
+tube([[-.13,-.67,Z1],[-1.1,-.67,Z1],[-1.1,-1.2,Z1],[-1.1,-1.2,ZB],[-.45,-1.2,ZB]],.028,M.wire,slipW);
+tube([[.45,-1.2,ZB],[1.1,-1.2,ZB],[1.1,-1.2,Z2],[1.1,-.67,Z2],[.13,-.67,Z2]],.028,M.wire,slipW);
+label('ring1',[0,RR+.14,Z1],slipW,'endlab a');label('ring2',[0,RR+.14,Z2],slipW,'endlab d');label('labBr',[.55,-.52,(Z1+Z2)/2],slipW);
+
+// glowing contact points where brush meets commutator / ring
+const glowMat=new THREE.MeshBasicMaterial({color:0x22e07a,transparent:true,opacity:.85,depthTest:false});
+const glow=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),glowMat);m.renderOrder=5;scene.add(m);return m;});
+
+// centre-zero ammeter (generators)
+const meterG=new THREE.Group();meterG.position.set(0,-1.2,ZB);scene.add(meterG);
+box(.9,.74,.26,M.white,0,0,0,meterG);box(.5,.34,.3,M.stand,0,-.54,0,meterG);
+for(const s of[-1,1]){const t=cylX(.05,.12,M.shaft,s*.48,meterG);t.position.y=0;}
+function dialTex(){const c=document.createElement('canvas');c.width=320;c.height=240;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,320,240);g.strokeStyle='#cfd6de';g.lineWidth=6;g.strokeRect(3,3,314,234);
+  const cx=160,cy=216;g.strokeStyle=g.fillStyle='#1d2836';g.lineWidth=3;g.beginPath();g.arc(cx,cy,150,-Math.PI/2-.9,-Math.PI/2+.9);g.stroke();
+  for(let k=-10;k<=10;k++){const a=-Math.PI/2+k/10*.9,r2=k%5===0?128:138;g.lineWidth=k%5===0?3:2;g.beginPath();g.moveTo(cx+150*Math.cos(a),cy+150*Math.sin(a));g.lineTo(cx+r2*Math.cos(a),cy+r2*Math.sin(a));g.stroke();}
+  g.font='600 22px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  [-2,-1,0,1,2].forEach(v=>{const a=-Math.PI/2+v/2*.9;g.fillText(v>0?'+'+v:v<0?'−'+(-v):'0',cx+108*Math.cos(a),cy+108*Math.sin(a));});
+  g.font='700 30px sans-serif';g.fillText('A',cx,cy-52);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const face=new THREE.Mesh(new THREE.PlaneGeometry(.8,.6),new THREE.MeshBasicMaterial({map:dialTex()}));face.position.z=.132;meterG.add(face);
+const needle=new THREE.Mesh(new THREE.BoxGeometry(.018,.36,.01).translate(0,.18,0),new THREE.MeshBasicMaterial({color:0xd62839}));needle.position.set(0,-.24,.145);meterG.add(needle);
+label('labMeter',[0,.56,0],meterG);
+
+// battery (motor)
+const battG=new THREE.Group();battG.position.set(0,-1.2,ZB);scene.add(battG);
+cylX(.17,.7,M.bat,0,battG);cylX(.175,.14,M.red,-.27,battG);cylX(.06,.12,M.shaft,-.4,battG);cylX(.12,.04,M.shaft,.37,battG);
+box(.76,.42,.36,M.stand,0,-.39,0,battG);
+label('＋',[-.28,.32,0],battG,'lab',false);label('−',[.28,.32,0],battG,'lab',false);label('labBatt',[0,.62,0],battG);
+
+// arrows
+function mkArrow(color,txtL){const g=new THREE.Group(),m=mat(color,{roughness:.4});
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,1,12).translate(0,.5,0),m),hd=new THREE.Mesh(new THREE.ConeGeometry(.1,.26,16).translate(0,.13,0),m);
+  g.add(sh,hd);const lab=label(txtL,[0,1,0],g,'alab',false);lab.element.style.color='#'+color.toString(16).padStart(6,'0');g.userData={sh,hd,lab};scene.add(g);return g;}
+function setArrow(a,o,d,len){a.position.copy(o);a.quaternion.setFromUnitVectors(Yv,d);const L=Math.max(len,.32);a.userData.sh.scale.y=L-.26;a.userData.hd.position.y=L-.26;a.userData.lab.position.set(0,L+.16,0);}
+const arrF=[mkArrow(COL.force,'F'),mkArrow(COL.force,'F')],arrI=[mkArrow(COL.cur,'I'),mkArrow(COL.cur,'I')],arrV=[mkArrow(COL.vel,'v'),mkArrow(COL.vel,'v')];
+
+// current dots
+function mkPath(pts){const V=pts.map(p=>new THREE.Vector3(...p)),cum=[0];for(let i=1;i<V.length;i++)cum.push(cum[i-1]+V[i].distanceTo(V[i-1]));return{V,cum,len:cum[cum.length-1]};}
+function at(p,s,out){s=mod(s,p.len);let i=1;while(i<p.cum.length-1&&p.cum[i]<s)i++;const a=p.V[i-1],b=p.V[i],k=(s-p.cum[i-1])/((p.cum[i]-p.cum[i-1])||1);return out.copy(a).lerp(b,k);}
+const PATH={
+ extComm:mkPath([[-RC,0,ZC],[-1.1,0,ZC],[-1.1,-1.2,ZC],[-1.1,-1.2,ZB],[1.1,-1.2,ZB],[1.1,-1.2,ZC],[1.1,0,ZC],[RC,0,ZC]]),
+ extSlip:mkPath([[0,-RR,Z1],[0,-.67,Z1],[-1.1,-.67,Z1],[-1.1,-1.2,Z1],[-1.1,-1.2,ZB],[1.1,-1.2,ZB],[1.1,-1.2,Z2],[1.1,-.67,Z2],[0,-.67,Z2],[0,-RR,Z2]])};
+const CONTACT={comm:[[-RC,0,ZC],[RC,0,ZC]],slip:[[0,-RR,Z1],[0,-RR,Z2]]};
+const toLocal=(p,th)=>[p[0]*Math.cos(th)+p[1]*Math.sin(th),-p[0]*Math.sin(th)+p[1]*Math.cos(th),p[2]];
+// coil current path T1 → A → B → C → D → T2, starting and ending at the brush contacts (which move in the coil frame)
+function coilPath(c){const th=S.theta;
+  if(S.mode==='ac'){const[k1,k2]=CONTACT.slip;return mkPath([toLocal(k1,th),[0,.27,Z1],[0,.27,1.75],[0,r,1.45],[0,r,hz],[0,r,-hz],[0,-r,-hz],[0,-r,hz],[0,-r,1.45],[0,-.18,1.75],[0,-.18,Z2-.06],[0,-.27,Z2],toLocal(k2,th)]);}
+  const[L,R]=CONTACT.comm,st=c>0?L:R,en=c>0?R:L;
+  return mkPath([toLocal(st,th),[0,.28,ZC],[0,.28,1.85],[0,r,1.45],[0,r,hz],[0,r,-hz],[0,-r,-hz],[0,-r,hz],[0,-r,1.45],[0,-.28,1.85],[0,-.28,ZC],toLocal(en,th)]);}
+const dotMat=new THREE.MeshBasicMaterial({color:COL.cur});
+const NC=30,NE=26;
+const dotsC=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,12,8),dotMat,NC);coil.add(dotsC);
+const dotsE=new THREE.InstancedMesh(new THREE.SphereGeometry(.058,10,8),dotMat,NE);scene.add(dotsE);
+dotsC.frustumCulled=dotsE.frustumCulled=false;
+let offC=0,offE=0;const tmp=new THREE.Vector3(),dummy=new THREE.Object3D();
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);css.setSize(w,h);
+  camera.aspect=w/h;camera.fov=w/h<1.2?46:38;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+/* ---------- physics ---------- */
+function phys(){
+  const th=S.theta,s=Math.sin(th),co=Math.cos(th),k=P.N*S.B*P.A,c=mod(th,TAU)<Math.PI?1:-1,w=S.omega,emf=k*w*s;
+  const o={phi:S.B*P.A*co,emf,c,w,back:0};
+  if(S.mode==='motor'){o.V=S.drive.motor;o.back=c*emf;o.Is=(o.V-o.back)/P.R;o.IA=-c*o.Is;o.Iext=-o.Is;o.I=o.Is;}
+  else{o.V=S.mode==='dc'?c*emf:emf;o.IA=emf/P.R;o.Iext=o.V/P.R;o.I=o.Iext;}
+  o.tau=-k*o.IA*s;o.F=P.N*S.B*Math.abs(o.IA)*P.L;return o;}
+function record(){const p=phys();hist.push({t:S.t,phi:p.phi*1000,v:p.V,raw:p.emf,back:p.back,i:p.I,tau:p.tau});
+  while(hist.length&&hist[0].t<S.t-WIN-1)hist.shift();}
+function step(dt){
+  const n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;
+  for(let i=0;i<n;i++){
+    if(S.mode==='motor'){const p=phys();S.omega+=(p.tau-P.b*S.omega)/P.J*h;}else S.omega=TAU*S.drive[S.mode];
+    const d=S.omega*h;
+    if(S.stopAt!==null&&d>0){const rem=mod(S.stopAt-S.theta,TAU);if(d>=rem){S.theta+=rem;S.t+=h*rem/d;S.stopAt=null;setPlaying(false);record();return;}}
+    S.theta+=d;S.t+=h;}
+  record();}
+
+/* ---------- UI ---------- */
+const ICON={play:'<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>',pause:'<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>'};
+function setPlaying(p){S.playing=p;$('#play').innerHTML=(p?ICON.pause:ICON.play)+'<span>'+tr(p?'pause':'play')+'</span>';}
+const DRV={motor:{min:0,max:6,step:.5,k:'lblV',fmt:v=>f(v,1)+' V'},dc:{min:.2,max:2,step:.1,k:'lblW',fmt:v=>f(v,1)+' '+U()}};DRV.ac=DRV.dc;
+const STATS={motor:['sTheta','sOmega','sI','sBack','sF','sFdir','sTau','sDir','sComm'],
+  dc:['sTheta','sOmega','sPhi','sLines','sEmf','sVout','sI','sDir','sComm','sExt'],
+  ac:['sTheta','sOmega','sPhi','sLines','sVout','sI','sDir','sRing','sExt']};
+const PLOTS={motor:[{h:'pVm',u:'V',s:[['v',C.blue],['back',C.gray,1]],note:'dashM',fl:.5},{h:'pI',u:'A',s:[['i',C.green]],fl:.05},{h:'pTau',u:'N·m',s:[['tau',C.fuch]],fl:.02}],
+  dc:[{h:'pPhi',u:'mWb',s:[['phi',C.amber]],fl:.5},{h:'pV',u:'V',s:[['v',C.blue],['raw',C.gray,1]],note:'dashDC',fl:.2},{h:'pI',u:'A',s:[['i',C.green]],fl:.05}],
+  ac:[{h:'pPhi',u:'mWb',s:[['phi',C.amber]],fl:.5},{h:'pV',u:'V',s:[['v',C.blue]],fl:.2},{h:'pI',u:'A',s:[['i',C.green]],fl:.05}]};
+let plotSt=[],cvs=[],pvs=[],statEls={},statCache={},statusKey='';
+function statVal(k,p){switch(k){
+  case'sTheta':return Math.round(mod(S.theta,TAU)*180/Math.PI)%360+'°';
+  case'sOmega':return f(p.w/TAU,2)+' '+U();
+  case'sPhi':return f(p.phi*1000,2)+' mWb';
+  case'sLines':return linked*5+' / '+lines.length;
+  case'sEmf':return f(p.emf,2)+' V';
+  case'sVout':return f(p.V,2)+' V';
+  case'sI':return f(p.I,2)+' A';
+  case'sBack':return f(p.back,2)+' V';
+  case'sF':return f(p.F,2)+' N';
+  case'sFdir':return Math.abs(p.IA)<1e-3?'—':p.IA>0?'AB ↑ · CD ↓':'AB ↓ · CD ↑';
+  case'sTau':return f(p.tau,3)+' N·m';
+  case'sDir':return Math.abs(p.IA)<1e-3?'—':p.IA<0?'A→B→C→D':'D→C→B→A';
+  case'sComm':return txt(p.c>0?'commA':'commD');
+  case'sRing':return txt('ringFix');
+  case'sExt':return Math.abs(p.Iext)<1e-3?'—':txt(p.Iext>0?'lr':'rl');}}
+function buildSide(){
+  $('#stats').innerHTML=STATS[S.mode].map(k=>`<div class="st"><span class="k">${tr(k)}</span><span class="v" id="v-${k}"></span></div>`).join('');
+  statEls={};statCache={};STATS[S.mode].forEach(k=>statEls[k]=document.getElementById('v-'+k));
+  $('#plots').innerHTML=PLOTS[S.mode].map((c,i)=>`<div class="plot"><div class="ph"><i style="background:${c.s[0][1]}"></i><b>${tr(c.h)}</b><output id="pv${i}"></output></div>${c.note?`<p class="pn">${tr(c.note)}</p>`:''}<canvas id="pc${i}"></canvas></div>`).join('');
+  cvs=PLOTS[S.mode].map((c,i)=>document.getElementById('pc'+i));pvs=PLOTS[S.mode].map((c,i)=>document.getElementById('pv'+i));
+  $('#notes').innerHTML=NOTES[S.mode].map(n=>`<li>${tr(n)}</li>`).join('');
+  $('#desc').innerHTML=tr({motor:'dMotor',dc:'dDC',ac:'dAC'}[S.mode]);
+  $('#params').innerHTML=tr('params');$('#close').innerHTML=tr(S.mode==='ac'?'closeS':'closeC');buildInset();statusKey='';}
+function applyLang(){
+  document.documentElement.lang=S.lang==='en'?'en':'zh-Hant';
+  $$('[data-i]').forEach(e=>e.innerHTML=tr(e.dataset.i));
+  $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));
+  document.title=S.lang==='en'?'Motor & Generator 3D':'電動機與發電機 3D';
+  updLabels();buildSide();setPlaying(S.playing);syncDrive();}
+function syncDrive(){const d=DRV[S.mode],el=$('#sD');Object.assign(el,{min:d.min,max:d.max,step:d.step});el.value=S.drive[S.mode];
+  $('#lblD').innerHTML=tr(d.k);$('#oD').textContent=d.fmt(S.drive[S.mode]);$('#oB').textContent=f(S.B,2)+' T';$('#oT').textContent=f(S.slow,2)+'×';}
+function applyVis(){
+  const m=S.mode,gen=m!=='motor';
+  commG.visible=commW.visible=m!=='ac';slipG.visible=slipW.visible=m==='ac';meterG.visible=gen;battG.visible=!gen;
+  fieldG.visible=S.show.field;
+  for(const l of labels)if(l.part)l.o.visible=S.show.labels;
+  for(const l of labels)if(['A','B','C','D','N','S'].includes(l.key))l.o.visible=S.show.labels;
+  $$('[data-modes]').forEach(e=>e.style.display=e.dataset.modes.split(' ').includes(m)?'':'none');}
+function reset(){S.t=0;hist=[];S.stopAt=null;S.theta=S.mode==='motor'?Math.PI/2:0;S.omega=S.mode==='motor'?0:TAU*S.drive[S.mode];plotSt=[];record();}
+function setMode(m){S.mode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));reset();applyVis();applyLang();}
+
+$$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{S.lang=b.dataset.lang;applyLang();}));
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('#play').addEventListener('click',()=>{S.stopAt=null;setPlaying(!S.playing);});
+$('#reset').addEventListener('click',()=>{reset();});
+$$('[data-stop]').forEach(b=>b.addEventListener('click',()=>{const tg=+b.dataset.stop*Math.PI/180;if(Math.abs(mod(tg-S.theta+Math.PI,TAU)-Math.PI)<1e-3){setPlaying(false);return;}S.stopAt=tg;setPlaying(true);}));
+$('#sB').addEventListener('input',e=>{S.B=+e.target.value;syncDrive();});
+$('#sD').addEventListener('input',e=>{S.drive[S.mode]=+e.target.value;if(S.mode!=='motor')S.omega=TAU*S.drive[S.mode];syncDrive();});
+$('#sT').addEventListener('input',e=>{S.slow=+e.target.value;syncDrive();});
+$$('[data-show]').forEach(c=>c.addEventListener('change',()=>{S.show[c.dataset.show]=c.checked;applyVis();}));
+$('#view').addEventListener('click',()=>{camera.position.copy(CAM0);controls.target.copy(TGT0);controls.update();});
+$('#close').addEventListener('click',()=>{const ac=S.mode==='ac';camera.position.set(ac?2.9:2.4,ac?1.0:1.9,ac?5.4:5.9);controls.target.set(0,ac?-.25:-.1,ZC);controls.update();});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','BUTTON'].includes(document.activeElement.tagName)){e.preventDefault();S.stopAt=null;setPlaying(!S.playing);}});
+
+/* ---------- plots ---------- */
+let inkC='#5a6778',gridC='#dfe5ec',frameN=0;
+function nice(v){const e=10**Math.floor(Math.log10(v)),q=v/e;return(q>=5?5:q>=2?2:1)*e;}
+function drawPlot(cv,cfg,i){
+  const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const dpr=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const l=44,rr=8,tp=6,bt=18,pw=W-l-rr,ph=H-tp-bt,t1=Math.max(S.t,WIN),t0=t1-WIN;
+  let m=cfg.fl;for(const h of hist){if(h.t<t0)continue;for(const s of cfg.s){const v=Math.abs(h[s[0]]);if(v>m)m=v;}}
+  const st=plotSt[i]||(plotSt[i]={sc:m*1.15}),tg=m*1.15;st.sc=tg>st.sc?tg:st.sc+(tg-st.sc)*.04;
+  const X=t=>l+(t-t0)/WIN*pw,Y=v=>tp+ph/2-v/st.sc*ph/2;
+  g.font='11px "Noto Sans TC",sans-serif';g.fillStyle=inkC;g.strokeStyle=gridC;g.lineWidth=1;g.textBaseline='top';g.textAlign='center';
+  for(let k=Math.ceil(t0);k<=Math.floor(t1);k++){const x=X(k);g.beginPath();g.moveTo(x,tp);g.lineTo(x,tp+ph);g.stroke();if((W>360||k%2===0)&&x<W-rr-34)g.fillText(k,x,tp+ph+3);}
+  g.textAlign='right';g.fillText('t / s',W-rr,tp+ph+3);
+  const tk=nice(st.sc*.9);g.textBaseline='middle';
+  for(const v of[tk,-tk]){g.beginPath();g.moveTo(l,Y(v));g.lineTo(l+pw,Y(v));g.stroke();g.fillText(f(v,tk<.1?2:tk<1?1:0).replace(/\.0+$/,''),l-5,Y(v));}
+  g.strokeStyle=inkC;g.globalAlpha=.55;g.beginPath();g.moveTo(l,Y(0));g.lineTo(l+pw,Y(0));g.stroke();g.globalAlpha=1;g.fillText('0',l-5,Y(0));
+  g.save();g.beginPath();g.rect(l,tp,pw,ph);g.clip();
+  for(const s of[...cfg.s].reverse()){g.strokeStyle=s[1];g.lineWidth=s[2]?1.6:2.2;g.setLineDash(s[2]?[5,4]:[]);g.beginPath();let first=true;
+    for(const h of hist){if(h.t<t0-.2)continue;const x=X(h.t),y=Y(h[s[0]]);first?g.moveTo(x,y):g.lineTo(x,y);first=false;}g.stroke();}
+  g.setLineDash([]);const last=hist[hist.length-1];
+  if(last){g.fillStyle=cfg.s[0][1];g.beginPath();g.arc(X(last.t),Y(last[cfg.s[0][0]]),4,0,TAU);g.fill();}
+  g.restore();
+  if(last)pvs[i].textContent=f(last[cfg.s[0][0]],cfg.u==='N·m'?3:2)+' '+cfg.u;}
+
+/* ---------- per-frame scene update ---------- */
+function updateScene(p,dts){
+  coil.rotation.z=S.theta;
+  const co=Math.cos(S.theta),si=Math.sin(S.theta),gen=S.mode!=='motor',lim=r*Math.abs(co);
+  linked=0;
+  for(const L of lines){const inside=Math.abs(L.y)<lim;if(inside&&L.ms[0].parent.position.z===-1)linked++;const on=gen&&inside;
+    if(on!==L.on){L.on=on;L.ms.forEach(m=>m.material=on?lMat:fMat);}}
+  fluxP.visible=gen&&S.show.flux;fluxP.material.opacity=.05+.33*Math.abs(co);
+  const uA=new THREE.Vector3(-si,co,0),tA=new THREE.Vector3(-co,-si,0),small=Math.abs(p.IA)<2e-3,sa=S.show.arrows;
+  [1,-1].forEach((sg,i)=>{
+    const u=uA.clone().multiplyScalar(sg),pt=u.clone().multiplyScalar(r),iz=Math.sign(p.IA)*sg;
+    const aI=arrI[i];aI.visible=sa&&!small;
+    if(aI.visible){const o=pt.clone().addScaledVector(u,.2);o.z=.55-iz*.4;setArrow(aI,o,new THREE.Vector3(0,0,iz),.8);}
+    const aF=arrF[i];aF.visible=sa&&!gen&&p.F>.02;
+    if(aF.visible){const d=new THREE.Vector3(0,iz,0),o=pt.clone().addScaledVector(d,.08);o.z=-.5;setArrow(aF,o,d,.32+.95*Math.min(1,p.F/6));}
+    const aV=arrV[i];aV.visible=sa&&gen&&p.w>.01;
+    if(aV.visible){const d=tA.clone().multiplyScalar(sg),o=pt.clone().addScaledVector(d,.08);o.z=-.5;setArrow(aV,o,d,.35+.5*Math.min(1,p.w/(TAU*2)));}
+  });
+  [...arrI,...arrF,...arrV].forEach(a=>a.userData.lab.visible=a.visible);
+  const cp=coilPath(p.c),ep=S.mode==='ac'?PATH.extSlip:PATH.extComm,vs=x=>clamp(x*2.4,-3,3);
+  dotsC.visible=dotsE.visible=S.show.dots;
+  offC+=vs(-p.IA)*dts;offE+=vs(p.Iext)*dts;
+  for(let i=0;i<NC;i++){at(cp,offC+i*cp.len/NC,tmp);dummy.position.copy(tmp);dummy.updateMatrix();dotsC.setMatrixAt(i,dummy.matrix);}
+  for(let i=0;i<NE;i++){at(ep,offE+i*ep.len/NE,tmp);dummy.position.copy(tmp);dummy.updateMatrix();dotsE.setMatrixAt(i,dummy.matrix);}
+  dotsC.instanceMatrix.needsUpdate=dotsE.instanceMatrix.needsUpdate=true;
+  needle.rotation.z=-clamp(p.Iext/2,-1.08,1.08)*.9;
+  const ct=CONTACT[S.mode==='ac'?'slip':'comm'],gI=Math.abs(p.Iext);
+  glow.forEach((g,i)=>{g.position.set(...ct[i]);g.visible=S.show.dots&&gI>.01;g.scale.setScalar(.6+.9*Math.min(1,gI));});}
+function getStatus(p){
+  const th=mod(S.theta,Math.PI),dPerp=Math.min(th,Math.PI-th),dPar=Math.abs(th-Math.PI/2),tol=.2;
+  if(S.mode==='motor'){if(S.drive.motor===0&&Math.abs(p.Is)<1e-3)return'mOff';return dPerp<tol?'mPerp':dPar<tol?'mPar':'mMid';}
+  return dPerp<tol?(S.mode==='dc'?'gPerpDC':'gPerp'):dPar<tol?'gPar':'gMid';}
+
+/* ---------- close-up inset (second render pass) ---------- */
+const insetEl=$('#inset'),ic=new THREE.OrthographicCamera(-1,1,1,-1,1,30);
+const INS={comm:{pos:[0,.08,7.5],look:[0,.08,ZC],near:4.5,hh:.82,key:'insetComm',labs:[['＋',[-.72,.3,ZC]],['−',[.72,.3,ZC]],['A',[0,RC+.16,2.72],'a',1],['D',[0,-RC-.16,2.72],'d',1]]},
+  slip:{pos:[6,-.12,2.4],look:[0,-.12,2.4],near:5.36,hh:.85,key:'insetSlip',labs:[['1 → A',[0,.47,Z1],'a'],['2 → D',[0,.47,Z2],'d'],['labBr',[0,-.82,(Z1+Z2)/2]]]}};
+let insLabs=[];
+function buildInset(){const cfg=INS[S.mode==='ac'?'slip':'comm'];$('#insetT').innerHTML=tr(cfg.key);
+  insetEl.querySelectorAll('.il').forEach(e=>e.remove());
+  insLabs=cfg.labs.map(([t,pos,cls,local])=>{const e=document.createElement('span');e.className='il '+(cls||'');e.textContent=I[t]?txt(t):t;insetEl.appendChild(e);return{e,v:new THREE.Vector3(...pos),local};});}
+const tv=new THREE.Vector3();
+function renderInset(W,H){
+  if(!S.show.inset){insetEl.style.display='none';return;}insetEl.style.display='';
+  const w=Math.round(clamp(W*.34,170,270)),h=Math.round(w*.82),x=W-w-10,y=10,cfg=INS[S.mode==='ac'?'slip':'comm'],a=w/h;
+  insetEl.style.width=w+'px';insetEl.style.height=h+'px';
+  Object.assign(ic,{left:-cfg.hh*a,right:cfg.hh*a,top:cfg.hh,bottom:-cfg.hh,near:cfg.near,far:30});ic.position.set(...cfg.pos);ic.lookAt(...cfg.look);ic.updateProjectionMatrix();
+  const keep=[fieldG.visible,fluxP.visible,...arrF.map(q=>q.visible),...arrI.map(q=>q.visible),...arrV.map(q=>q.visible)];
+  fieldG.visible=fluxP.visible=false;[...arrF,...arrI,...arrV].forEach(q=>q.visible=false);
+  renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.setClearColor(0xffffff,1);
+  renderer.render(scene,ic);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.setClearColor(0x000000,0);
+  fieldG.visible=keep[0];fluxP.visible=keep[1];[...arrF,...arrI,...arrV].forEach((q,i)=>q.visible=keep[2+i]);
+  coil.updateMatrixWorld();
+  for(const l of insLabs){tv.copy(l.v);if(l.local)coil.localToWorld(tv);tv.project(ic);l.e.style.left=((tv.x+1)/2*w)+'px';l.e.style.top=((1-tv.y)/2*h)+'px';}}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dts=S.playing?dt*S.slow:0;
+  if(S.playing)step(dts);
+  const p=phys();
+  updateScene(p,dts);
+  for(const k in statEls){const v=statVal(k,p);if(statCache[k]!==v){statCache[k]=v;statEls[k].textContent=v;}}
+  const sk=getStatus(p);if(sk!==statusKey){statusKey=sk;$('#status').innerHTML=tr(sk);}
+  if(frameN++%30===0&&cvs[0]){inkC=getComputedStyle(cvs[0]).color;gridC=getComputedStyle(cvs[0].parentNode).borderTopColor;}
+  PLOTS[S.mode].forEach((c,i)=>cvs[i]&&drawPlot(cvs[i],c,i));
+  controls.update();renderer.render(scene,camera);renderInset(stage.clientWidth,stage.clientHeight);css.render(scene,camera);
+  requestAnimationFrame(frame);}
+setMode('motor');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
